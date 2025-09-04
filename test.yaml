@@ -1,0 +1,110 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cpu-stress
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cpu-stress
+  template:
+    metadata:
+      labels:
+        app: cpu-stress
+    spec:
+      containers:
+        - name: stress
+          image: polinux/stress
+          command: ["stress"]
+          args: ["--cpu", "1"]   # 2 CPU workers, run indefinitely
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: memory-stress
+
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: memory-stress
+  template:
+    metadata:
+      labels:
+        app: memory-stress
+    spec:
+      containers:
+        - name: stress
+          image: polinux/stress
+          command: ["stress"]
+          args: ["--vm", "1", "--vm-bytes", "200M"]   # eat 200MB RAM
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: io-stress
+
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: io-stress
+  template:
+    metadata:
+      labels:
+        app: io-stress
+    spec:
+      containers:
+        - name: stress
+          image: polinux/stress
+          command: ["stress"]
+          args: ["--hdd", "1", "--hdd-bytes", "100M"]  # write to disk
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: network-stress
+
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: network-stress
+  template:
+    metadata:
+      labels:
+        app: network-stress
+    spec:
+      containers:
+        - name: netload
+          image: appropriate/curl
+          command: ["/bin/sh"]
+          args:
+            - "-c"
+            - |
+              while true; do
+                curl -s https://example.com > /dev/null
+              done
+
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pending-pod
+spec:
+  nodeSelector:
+    non-existent-label: "true"
+  containers:
+  - name: nginx
+    image: nginx
